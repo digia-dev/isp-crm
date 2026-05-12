@@ -194,12 +194,6 @@ The ISP‑CRM system is a web‑based Customer Relationship Management platform 
 - [ ] **T‑086**: Inventory dashboard for warehouse staff (stock levels, serial number tracking). *Acceptance*: Real-time stock levels visible.
 - [ ] **T‑087**: Link inventory to Work Orders – technician selects devices (ONT/Router) used during installation. *Acceptance*: Stock auto-decrements on WO completion.
 
-### Epic E‑018 – NOC Infrastructure Management
-
-- [ ] **T‑088**: Prisma schema for `OLT`, `Splitter`, and `Port`. *Acceptance*: Migration.
-- [ ] **T‑089**: Infrastructure visualization (tree view of OLT -> Splitter -> Customer Port). *Acceptance*: NOC can see port utilization.
-- [ ] **T‑090**: NOC health dashboard (integration with SNMP/external monitoring tools). *Acceptance*: Alerts from devices appear in dashboard.
-
 ## Dependency Map
 
 | Task ID | Depends On |

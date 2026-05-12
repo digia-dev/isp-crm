@@ -1,0 +1,191 @@
+import { QuotationService } from './quotation.service';
+import { ApproveQuotationDto, RejectQuotationDto } from './dto/approval.dto';
+import { CreateQuotationDto } from './dto/create-quotation.dto';
+export declare class QuotationController {
+    private readonly quotationService;
+    constructor(quotationService: QuotationService);
+    create(dto: CreateQuotationDto, user: any): Promise<{
+        success: boolean;
+        message: string;
+        data: {
+            id: string;
+            created_at: Date;
+            updated_at: Date;
+            status: import(".prisma/client").$Enums.QuotationStatus;
+            version: number;
+            customer_id: string;
+            package_id: string;
+            created_by_id: string;
+            quotation_number: string;
+            opportunity_id: string;
+            monthly_fee: import("@prisma/client/runtime/library").Decimal;
+            setup_fee: import("@prisma/client/runtime/library").Decimal;
+            discount_percent: import("@prisma/client/runtime/library").Decimal;
+            valid_until: Date;
+            terms_notes: string | null;
+            status_notes: string | null;
+            document_id: string | null;
+            approved_by_id: string | null;
+            approved_at: Date | null;
+            sent_at: Date | null;
+        };
+    }>;
+    findAll(customer_id?: string, opportunity_id?: string): Promise<{
+        success: boolean;
+        message: string;
+        data: ({
+            created_by: {
+                id: string;
+                full_name: string;
+            };
+            customer: {
+                id: string;
+                email: string;
+                created_at: Date;
+                updated_at: Date;
+                deleted_at: Date | null;
+                customer_number: string;
+                customer_type: import(".prisma/client").$Enums.CustomerType;
+                company_name: string | null;
+                individual_name: string | null;
+                npwp: string | null;
+                ktp_number: string | null;
+                phone: string;
+                address: string;
+                province: string;
+                city: string;
+                district: string;
+                village: string;
+                postal_code: string;
+                latitude: import("@prisma/client/runtime/library").Decimal | null;
+                longitude: import("@prisma/client/runtime/library").Decimal | null;
+                status: import(".prisma/client").$Enums.CustomerStatus;
+                source: string | null;
+                assigned_sales_id: string;
+                created_by: string;
+            };
+            package: {
+                id: string;
+                is_active: boolean;
+                created_at: Date;
+                updated_at: Date;
+                name: string;
+                type: import(".prisma/client").$Enums.ServiceType;
+                description: string | null;
+                monthly_fee: import("@prisma/client/runtime/library").Decimal;
+                setup_fee: import("@prisma/client/runtime/library").Decimal;
+                bandwidth_down: number;
+                bandwidth_up: number;
+                contract_period_months: number;
+                sla_uptime: import("@prisma/client/runtime/library").Decimal;
+            };
+        } & {
+            id: string;
+            created_at: Date;
+            updated_at: Date;
+            status: import(".prisma/client").$Enums.QuotationStatus;
+            version: number;
+            customer_id: string;
+            package_id: string;
+            created_by_id: string;
+            quotation_number: string;
+            opportunity_id: string;
+            monthly_fee: import("@prisma/client/runtime/library").Decimal;
+            setup_fee: import("@prisma/client/runtime/library").Decimal;
+            discount_percent: import("@prisma/client/runtime/library").Decimal;
+            valid_until: Date;
+            terms_notes: string | null;
+            status_notes: string | null;
+            document_id: string | null;
+            approved_by_id: string | null;
+            approved_at: Date | null;
+            sent_at: Date | null;
+        })[];
+    }>;
+    generatePdf(id: string): Promise<{
+        success: boolean;
+        message: string;
+        data: {
+            document_id: string;
+            file_path: string;
+        };
+    }>;
+    submit(id: string): Promise<{
+        success: boolean;
+        message: string;
+        data: {
+            id: string;
+            created_at: Date;
+            updated_at: Date;
+            status: import(".prisma/client").$Enums.QuotationStatus;
+            version: number;
+            customer_id: string;
+            package_id: string;
+            created_by_id: string;
+            quotation_number: string;
+            opportunity_id: string;
+            monthly_fee: import("@prisma/client/runtime/library").Decimal;
+            setup_fee: import("@prisma/client/runtime/library").Decimal;
+            discount_percent: import("@prisma/client/runtime/library").Decimal;
+            valid_until: Date;
+            terms_notes: string | null;
+            status_notes: string | null;
+            document_id: string | null;
+            approved_by_id: string | null;
+            approved_at: Date | null;
+            sent_at: Date | null;
+        };
+    }>;
+    approve(id: string, user: any, dto: ApproveQuotationDto): Promise<{
+        success: boolean;
+        message: string;
+        data: {
+            id: string;
+            created_at: Date;
+            updated_at: Date;
+            status: import(".prisma/client").$Enums.QuotationStatus;
+            version: number;
+            customer_id: string;
+            package_id: string;
+            created_by_id: string;
+            quotation_number: string;
+            opportunity_id: string;
+            monthly_fee: import("@prisma/client/runtime/library").Decimal;
+            setup_fee: import("@prisma/client/runtime/library").Decimal;
+            discount_percent: import("@prisma/client/runtime/library").Decimal;
+            valid_until: Date;
+            terms_notes: string | null;
+            status_notes: string | null;
+            document_id: string | null;
+            approved_by_id: string | null;
+            approved_at: Date | null;
+            sent_at: Date | null;
+        };
+    }>;
+    reject(id: string, user: any, dto: RejectQuotationDto): Promise<{
+        success: boolean;
+        message: string;
+        data: {
+            id: string;
+            created_at: Date;
+            updated_at: Date;
+            status: import(".prisma/client").$Enums.QuotationStatus;
+            version: number;
+            customer_id: string;
+            package_id: string;
+            created_by_id: string;
+            quotation_number: string;
+            opportunity_id: string;
+            monthly_fee: import("@prisma/client/runtime/library").Decimal;
+            setup_fee: import("@prisma/client/runtime/library").Decimal;
+            discount_percent: import("@prisma/client/runtime/library").Decimal;
+            valid_until: Date;
+            terms_notes: string | null;
+            status_notes: string | null;
+            document_id: string | null;
+            approved_by_id: string | null;
+            approved_at: Date | null;
+            sent_at: Date | null;
+        };
+    }>;
+}
