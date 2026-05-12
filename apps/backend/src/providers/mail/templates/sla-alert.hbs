@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"/></head>
+<body style="font-family:sans-serif;background:#f0f2f5;padding:24px;margin:0">
+  <div style="max-width:600px;margin:auto;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1)">
+    <div style="background:#ff4d4f;padding:24px 32px">
+      <h1 style="color:#fff;margin:0;font-size:22px">⚠️ SLA Alert — {{thresholdPercent}}% Elapsed</h1>
+    </div>
+    <div style="padding:32px">
+      <p>Hello <strong>{{recipientName}}</strong>,</p>
+      <p>Ticket <strong>{{ticketNumber}}</strong> has consumed <strong>{{thresholdPercent}}%</strong> of its SLA window and requires immediate attention.</p>
+      <table style="width:100%;border-collapse:collapse;margin:16px 0">
+        <tr><td style="padding:8px;background:#fafafa;font-weight:600;width:40%">Ticket #</td>
+            <td style="padding:8px">{{ticketNumber}}</td></tr>
+        <tr><td style="padding:8px;background:#fafafa;font-weight:600">Customer</td>
+            <td style="padding:8px">{{customerName}}</td></tr>
+        <tr><td style="padding:8px;background:#fafafa;font-weight:600">Subject</td>
+            <td style="padding:8px">{{subject}}</td></tr>
+        <tr><td style="padding:8px;background:#fafafa;font-weight:600">Priority</td>
+            <td style="padding:8px"><span style="color:#ff4d4f;font-weight:700">{{priority}}</span></td></tr>
+        <tr><td style="padding:8px;background:#fff1f0;font-weight:600">Resolution Due</td>
+            <td style="padding:8px;color:#ff4d4f;font-weight:700">{{resolutionDue}}</td></tr>
+      </table>
+      <a href="{{ticketUrl}}" style="display:inline-block;margin-top:16px;padding:10px 24px;background:#ff4d4f;color:#fff;text-decoration:none;border-radius:6px">
+        Resolve Ticket Now
+      </a>
+    </div>
+    <div style="padding:16px 32px;background:#fafafa;color:#888;font-size:12px">
+      ISP-CRM System — automated SLA alert
+    </div>
+  </div>
+</body>
+</html>

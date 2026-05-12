@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Berita Acara Serah Terima</title>
+    <style>
+        body { font-family: 'Helvetica', 'Arial', sans-serif; font-size: 14px; color: #333; line-height: 1.6; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 24px; text-transform: uppercase; }
+        .header p { margin: 5px 0 0; color: #666; }
+        .details-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .details-table td { padding: 8px; vertical-align: top; }
+        .details-table .label { font-weight: bold; width: 30%; }
+        .signature-section { margin-top: 50px; width: 100%; }
+        .signature-box { width: 45%; display: inline-block; text-align: center; }
+        .signature-img { max-width: 200px; max-height: 100px; margin: 10px 0; }
+        .footer { text-align: center; font-size: 10px; color: #999; margin-top: 50px; border-top: 1px solid #eee; padding-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Berita Acara Serah Terima (BAST)</h1>
+            <p>Nomor: {{bast_number}}</p>
+        </div>
+
+        <p>Pada hari ini, tanggal <strong>{{date}}</strong>, telah dilakukan serah terima layanan internet dengan rincian sebagai berikut:</p>
+
+        <table class="details-table">
+            <tr>
+                <td class="label">Nama Pelanggan</td>
+                <td>: {{customer_name}}</td>
+            </tr>
+            <tr>
+                <td class="label">Alamat Instalasi</td>
+                <td>: {{customer_address}}</td>
+            </tr>
+            <tr>
+                <td class="label">Paket Layanan</td>
+                <td>: {{package_name}}</td>
+            </tr>
+            <tr>
+                <td class="label">Tanggal Instalasi</td>
+                <td>: {{installation_date}}</td>
+            </tr>
+            <tr>
+                <td class="label">IP Address</td>
+                <td>: {{ip_address}}</td>
+            </tr>
+            <tr>
+                <td class="label">Hasil Uji Kecepatan</td>
+                <td>: Download: {{speed_down}} Mbps / Upload: {{speed_up}} Mbps</td>
+            </tr>
+            <tr>
+                <td class="label">Catatan Pengujian</td>
+                <td>: {{notes}}</td>
+            </tr>
+        </table>
+
+        <p>Dengan ditandatanganinya Berita Acara ini, pihak Pelanggan menyatakan bahwa layanan telah diuji coba dan berfungsi dengan baik sesuai dengan spesifikasi yang disepakati.</p>
+
+        <div class="signature-section">
+            <div class="signature-box">
+                <p><strong>Pihak Pelanggan</strong></p>
+                {{#if customer_signature}}
+                <img src="{{customer_signature}}" class="signature-img" alt="Customer Signature">
+                {{else}}
+                <br><br><br><br>
+                {{/if}}
+                <p>{{customer_name}}</p>
+                <p><small>{{customer_signature_date}}</small></p>
+            </div>
+            <div class="signature-box" style="float: right;">
+                <p><strong>Pihak Penyedia (ISP)</strong></p>
+                {{#if company_signature}}
+                <img src="{{company_signature}}" class="signature-img" alt="Company Signature">
+                {{else}}
+                <br><br><br><br>
+                {{/if}}
+                <p>{{company_pic}}</p>
+                <p><small>{{company_signature_date}}</small></p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Dokumen ini dibuat secara elektronik melalui sistem ISP-CRM dan sah tanpa cap perusahaan.</p>
+        </div>
+    </div>
+</body>
+</html>

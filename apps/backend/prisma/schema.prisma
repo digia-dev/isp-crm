@@ -1,0 +1,913 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CustomerType {
+  B2B
+  B2C
+}
+
+enum CustomerStatus {
+  PROSPECT
+  ACTIVE
+  SUSPENDED
+  CHURN
+}
+
+enum PreferredChannel {
+  EMAIL
+  WHATSAPP
+  PHONE
+}
+
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  password        String
+  full_name       String
+  is_active       Boolean   @default(true)
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+  deleted_at      DateTime?
+  
+  // Relations
+  role_id         String
+  role            Role      @relation(fields: [role_id], references: [id])
+  
+  audit_logs      AuditLog[]
+  
+  // New Relations for T-015
+  assigned_customers Customer[] @relation("AssignedSales")
+  created_customers  Customer[] @relation("CreatedByUser")
+
+  // New Relations for T-021
+  opportunities      Opportunity[] @relation("OpportunitySales")
+  
+  opportunitiesCreated Opportunity[] @relation("OpportunityCreatedBy")
+  createdQuotations    Quotation[]   @relation("QuotationCreatedBy")
+  approvedQuotations   Quotation[]   @relation("QuotationApprovedBy")
+  createdCampaigns     Campaign[]    @relation("CampaignCreatedBy")
+  uploadedDocuments    Document[]
+  surveysAssigned      SurveyForm[]  @relation("Surveyor")
+  surveysReviewed      SurveyForm[]  @relation("SurveyReviewer")
+  workOrdersAssigned   WorkOrder[]   @relation("WorkOrderAssignedUser")
+  workOrdersApproved   WorkOrder[]   @relation("WorkOrderApprovedBy")
+  workOrdersCreated    WorkOrder[]   @relation("WorkOrderCreatedBy")
+  vendorsCreated       Vendor[]      @relation("VendorCreatedBy")
+  bastsCreated        Bast[]        @relation("BastCreatedBy")
+  bastsApproved       Bast[]        @relation("BastApprovedBy")
+  bastsCompanySignature Bast[]      @relation("BastCompanySignatureBy")
+
+  // Ticket relations
+  ticketsCreated      Ticket[]      @relation("TicketCreatedBy")
+  ticketsAssigned     Ticket[]      @relation("TicketAssignedTo")
+  ticketEscalatedTo   Ticket[]      @relation("TicketEscalatedTo")
+
+  // Notification relations
+  notifications             Notification[]
+  notificationPreferences   UserNotificationPreference[]
+
+  // Inventory relations
+  stockLogs                 StockLog[]                   @relation("StockLogCreatedBy")
+
+  @@map("users")
+}
+
+model Role {
+  id              String    @id @default(uuid())
+  name            String    @unique
+  description     String?
+  permissions     Json      // Stores array of permission strings
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+  
+  users           User[]
+
+  @@map("roles")
+}
+
+model AuditLog {
+  id              String    @id @default(uuid())
+  user_id         String
+  user            User      @relation(fields: [user_id], references: [id])
+  action          String    // e.g., "CREATE", "UPDATE", "DELETE", "LOGIN"
+  entity          String    // e.g., "Customer", "User", "WorkOrder"
+  old_value       Json?
+  new_value       Json?
+  timestamp       DateTime  @default(now())
+
+  @@map("audit_logs")
+}
+
+model Setting {
+  id              String    @id @default(uuid())
+  key             String    @unique
+  value           Json      // Stores string, number, or object (e.g. system config, email provider config)
+  description     String?
+  is_public       Boolean   @default(false)
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  @@map("settings")
+}
+
+model Customer {
+  id                String         @id @default(uuid())
+  customer_number   String         @unique // auto-generate format usually handled in service
+  customer_type     CustomerType
+  company_name      String?        @db.VarChar(200)
+  individual_name   String?        @db.VarChar(200)
+  npwp              String?        @db.VarChar(30)
+  ktp_number        String?        @db.VarChar(20)
+  email             String         @unique @db.VarChar(150)
+  phone             String         @db.VarChar(20)
+  address           String         @db.Text
+  province          String         @db.VarChar(100)
+  city              String         @db.VarChar(100)
+  district          String         @db.VarChar(100)
+  village           String         @db.VarChar(100)
+  postal_code       String         @db.VarChar(10)
+  latitude          Decimal?       @db.Decimal(10, 8)
+  longitude         Decimal?       @db.Decimal(11, 8)
+  status            CustomerStatus @default(PROSPECT)
+  source            String?        @db.VarChar(100)
+  
+  // Relations
+  assigned_sales_id String
+  assigned_sales    User           @relation("AssignedSales", fields: [assigned_sales_id], references: [id])
+  
+  created_by        String
+  created_by_user   User           @relation("CreatedByUser", fields: [created_by], references: [id])
+  
+  created_at        DateTime       @default(now())
+  updated_at        DateTime       @updatedAt
+  deleted_at        DateTime?      // Soft delete as per rule #7
+  
+  contact_persons   ContactPerson[]
+  opportunities     Opportunity[]
+  basts             Bast[]
+  quotations       Quotation[]
+  surveys          SurveyForm[]
+  work_orders      WorkOrder[]
+  tickets          Ticket[]
+
+  @@map("customers")
+}
+
+model ContactPerson {
+  id                String           @id @default(uuid())
+  customer_id       String
+  customer          Customer         @relation(fields: [customer_id], references: [id])
+  
+  name              String           @db.VarChar(200)
+  position          String?          @db.VarChar(100)
+  email             String?          @db.VarChar(150)
+  phone             String?          @db.VarChar(20)
+  whatsapp          String?          @db.VarChar(20)
+  is_primary        Boolean          @default(false)
+  preferred_channel PreferredChannel @default(WHATSAPP)
+  notes             String?          @db.Text
+  
+  created_at        DateTime         @default(now())
+  updated_at        DateTime         @updatedAt
+
+  @@map("contact_persons")
+}
+
+enum ServiceType {
+  FIBER
+  WIRELESS
+  DEDICATED
+  SHARED
+}
+
+enum OpportunityStage {
+  NEW
+  QUALIFYING
+  PRESALES
+  QUOTED
+  CONFIRMED
+  SUBSCRIBED
+  LOST
+}
+
+model ServicePackage {
+  id                     String      @id @default(uuid())
+  name                   String      @db.VarChar(200)
+  type                   ServiceType
+  bandwidth_down         Int
+  bandwidth_up           Int
+  monthly_fee            Decimal     @db.Decimal(15, 2)
+  setup_fee              Decimal     @db.Decimal(15, 2)
+  contract_period_months Int         @default(12)
+  sla_uptime             Decimal     @db.Decimal(5, 2)
+  description            String?     @db.Text
+  is_active              Boolean     @default(true)
+  
+  created_at             DateTime    @default(now())
+  updated_at             DateTime    @updatedAt
+  
+  opportunities          Opportunity[]
+  quotations             Quotation[]
+  work_orders            WorkOrder[]
+  basts                  Bast[]
+
+  @@map("service_packages")
+}
+
+model Opportunity {
+  id                 String           @id @default(uuid())
+  opportunity_number String           @unique // auto-generate format
+  customer_id        String
+  customer           Customer         @relation(fields: [customer_id], references: [id])
+  
+  title              String           @db.VarChar(200)
+  stage              OpportunityStage @default(NEW)
+  
+  package_id         String?
+  package            ServicePackage?  @relation(fields: [package_id], references: [id])
+  
+  estimated_value    Decimal          @db.Decimal(15, 2)
+  probability        Int              @default(0) // 0-100
+  close_date_target  DateTime?        @db.Date
+  source             String?          @db.VarChar(100)
+  
+  sales_id           String
+  sales_pic          User             @relation("OpportunitySales", fields: [sales_id], references: [id])
+  
+  loss_reason        String?          @db.Text
+  notes              String?          @db.Text
+
+  created_by_id      String
+  created_by         User             @relation("OpportunityCreatedBy", fields: [created_by_id], references: [id])
+  
+  campaign_id        String?
+  campaign           Campaign?        @relation(fields: [campaign_id], references: [id])
+  
+  created_at         DateTime         @default(now())
+  updated_at         DateTime         @updatedAt
+  
+  quotations         Quotation[]
+  surveys            SurveyForm[]
+  work_orders        WorkOrder[]
+
+  @@map("opportunities")
+}
+
+enum QuotationStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+model Quotation {
+  id               String          @id @default(uuid())
+  quotation_number String          @unique
+  opportunity_id   String
+  opportunity      Opportunity     @relation(fields: [opportunity_id], references: [id])
+  customer_id      String
+  customer         Customer        @relation(fields: [customer_id], references: [id])
+  
+  version          Int             @default(1)
+  status           QuotationStatus @default(DRAFT)
+  
+  package_id       String
+  package          ServicePackage  @relation(fields: [package_id], references: [id])
+  
+  monthly_fee      Decimal         @db.Decimal(15, 2)
+  setup_fee        Decimal         @db.Decimal(15, 2)
+  discount_percent Decimal         @db.Decimal(5, 2) @default(0)
+  
+  valid_until      DateTime        @db.Date
+  terms_notes      String?         @db.Text
+  status_notes     String?         @db.Text
+  
+  document_id      String?
+  document         Document?       @relation(fields: [document_id], references: [id])
+  
+  created_by_id    String
+  created_by       User            @relation("QuotationCreatedBy", fields: [created_by_id], references: [id])
+  
+  approved_by_id   String?
+  approved_by      User?           @relation("QuotationApprovedBy", fields: [approved_by_id], references: [id])
+  approved_at      DateTime?
+  
+  sent_at          DateTime?
+  
+  created_at       DateTime        @default(now())
+  updated_at       DateTime        @updatedAt
+
+  @@map("quotations")
+}
+
+enum DocumentCategory {
+  QUOTATION
+  CONTRACT
+  BAST
+  SURVEY
+  IDENTITY
+  NOC_CONTRACT
+  SIGNATURE
+  OTHER
+}
+
+enum DocumentStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+model Document {
+  id                 String           @id @default(uuid())
+  document_name      String           @db.VarChar(300)
+  category           DocumentCategory
+  entity_type        String           @db.VarChar(50)
+  entity_id          String
+  file_path          String           @db.VarChar(500)
+  file_size          Int
+  mime_type          String           @db.VarChar(100)
+  version            Int              @default(1)
+  parent_document_id String?
+  parent_document    Document?        @relation("DocumentVersions", fields: [parent_document_id], references: [id])
+  child_documents    Document[]       @relation("DocumentVersions")
+  status             DocumentStatus   @default(ACTIVE)
+  
+  uploaded_by_id     String
+  uploaded_by        User             @relation(fields: [uploaded_by_id], references: [id])
+  
+  uploaded_at        DateTime         @default(now())
+  created_at         DateTime         @default(now())
+  
+  quotations         Quotation[]
+  basts              Bast[]
+  bastCustomerSignature Bast? @relation("BastCustomerSignature")
+  bastCompanySignature  Bast? @relation("BastCompanySignature")
+
+  @@map("documents")
+}
+
+enum SurveyStatus {
+  SCHEDULED
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  REJECTED
+  RESCHEDULED
+}
+
+enum FeasibilityStatus {
+  FEASIBLE
+  NOT_FEASIBLE
+  CONDITIONAL
+}
+
+model SurveyForm {
+  id                 String            @id @default(uuid())
+  survey_number      String            @unique
+  opportunity_id     String
+  opportunity        Opportunity       @relation(fields: [opportunity_id], references: [id])
+  customer_id        String
+  customer           Customer          @relation(fields: [customer_id], references: [id])
+  surveyor_id        String
+  surveyor           User              @relation("Surveyor", fields: [surveyor_id], references: [id])
+  
+  scheduled_date     DateTime?         @db.Date
+  actual_date        DateTime?         @db.Date
+  status             SurveyStatus      @default(SCHEDULED)
+  
+  location_address   String?           @db.Text
+  latitude           Decimal?          @db.Decimal(10, 8)
+  longitude          Decimal?          @db.Decimal(11, 8)
+  
+  building_type      String?           @db.VarChar(100)
+  floor_level        Int?
+  distance_to_pop    Decimal?          @db.Decimal(10, 2)
+  power_availability Boolean?
+  cable_route_notes  String?           @db.Text
+  
+  feasibility        FeasibilityStatus @default(CONDITIONAL)
+  technical_notes    String?           @db.Text
+  reviewer_notes     String?           @db.Text
+  
+  reviewed_by_id     String?
+  reviewed_by        User?             @relation("SurveyReviewer", fields: [reviewed_by_id], references: [id])
+  reviewed_at        DateTime?
+  
+  work_orders        WorkOrder[]
+  
+  created_at         DateTime          @default(now())
+  updated_at         DateTime          @updatedAt
+
+  @@map("survey_forms")
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+}
+
+enum CampaignChannel {
+  EMAIL
+  WHATSAPP
+  SOCIAL_MEDIA
+  EVENT
+  REFERRAL
+  OTHER
+}
+
+model Campaign {
+  id               String          @id @default(uuid())
+  name             String          @db.VarChar(200)
+  objective        String?         @db.Text
+  target_audience  Json?           // Segmentation rules or list of targets
+  start_date       DateTime?       @db.Date
+  end_date         DateTime?       @db.Date
+  budget           Decimal?        @db.Decimal(15, 2)
+  channel          CampaignChannel @default(EMAIL)
+  status           CampaignStatus  @default(DRAFT)
+  content_template String?         @db.Text
+  
+  created_by_id    String
+  created_by       User            @relation("CampaignCreatedBy", fields: [created_by_id], references: [id])
+  
+  opportunities    Opportunity[]
+  
+  created_at       DateTime        @default(now())
+  updated_at       DateTime        @updatedAt
+
+  @@map("campaigns")
+}
+
+enum WorkOrderType {
+  INSTALLATION
+  MAINTENANCE
+  UPGRADE
+  RELOCATION
+}
+
+enum WorkOrderStatus {
+  DRAFT
+  ASSIGNED
+  IN_PROGRESS
+  BLOCKED
+  RESCHEDULED
+  DONE
+  CANCELLED
+}
+
+enum WorkOrderPriority {
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum AssignedToType {
+  INTERNAL
+  NOC
+}
+
+model WorkOrder {
+  id                 String            @id @default(uuid())
+  wo_number          String            @unique
+  opportunity_id     String
+  opportunity        Opportunity       @relation(fields: [opportunity_id], references: [id])
+  customer_id        String
+  customer           Customer          @relation(fields: [customer_id], references: [id])
+  survey_id          String?
+  survey             SurveyForm?       @relation(fields: [survey_id], references: [id])
+  
+  type               WorkOrderType     @default(INSTALLATION)
+  status             WorkOrderStatus   @default(DRAFT)
+  priority           WorkOrderPriority @default(NORMAL)
+  
+  package_id         String?
+  package            ServicePackage?   @relation(fields: [package_id], references: [id])
+  
+  assigned_to_type   AssignedToType    @default(INTERNAL)
+  assigned_user_id   String?
+  assigned_user      User?             @relation("WorkOrderAssignedUser", fields: [assigned_user_id], references: [id])
+  
+  assigned_NOC_id   String?
+  assigned_NOC      Vendor?           @relation(fields: [assigned_NOC_id], references: [id])
+  
+  assigned_technician_id String?
+  assigned_technician NOCTechnician?  @relation(fields: [assigned_technician_id], references: [id])
+  
+  checklist          WorkOrderChecklist[]
+  
+  scheduled_date     DateTime?         @db.Date
+  actual_start       DateTime?
+  actual_end         DateTime?
+  
+  location_address   String?           @db.Text
+  work_description   String?           @db.Text
+  completion_notes   String?           @db.Text
+  blocked_reason     String?           @db.Text
+  
+  approved_by_id     String?
+  approved_by        User?             @relation("WorkOrderApprovedBy", fields: [approved_by_id], references: [id])
+  approved_at        DateTime?
+  
+  created_by_id      String
+  created_by         User              @relation("WorkOrderCreatedBy", fields: [created_by_id], references: [id])
+  
+  created_at         DateTime          @default(now())
+  updated_at         DateTime          @updatedAt
+
+  inventory_items    WorkOrderItem[]
+  basts             Bast[]
+
+  @@map("work_orders")
+}
+
+enum VendorStatus {
+  ACTIVE
+  INACTIVE
+  BLACKLISTED
+}
+
+model Vendor {
+  id                String         @id @default(uuid())
+  vendor_code       String         @unique
+  company_name      String         @db.VarChar(200)
+  pic_name          String         @db.VarChar(200)
+  email             String         @db.VarChar(150)
+  phone             String         @db.VarChar(20)
+  address           String?        @db.Text
+  npwp              String?        @db.VarChar(30)
+  service_types     Json?
+  coverage_areas    Json?
+  status            VendorStatus   @default(ACTIVE)
+  contract_start    DateTime?      @db.Date
+  contract_end      DateTime?      @db.Date
+  performance_score Decimal?       @db.Decimal(3, 1)
+  
+  created_by_id     String
+  created_by        User           @relation("VendorCreatedBy", fields: [created_by_id], references: [id])
+  
+  created_at        DateTime       @default(now())
+  updated_at        DateTime       @updatedAt
+
+  work_orders       WorkOrder[]
+  technicians       NOCTechnician[]
+
+  @@map("vendors")
+}
+
+model NOCTechnician {
+  id                String         @id @default(uuid())
+  vendor_id         String
+  vendor            Vendor         @relation(fields: [vendor_id], references: [id])
+  full_name         String         @db.VarChar(200)
+  phone             String         @db.VarChar(20)
+  email             String?        @db.VarChar(150)
+  specialization    String?        @db.VarChar(100)
+  is_active         Boolean        @default(true)
+  
+  work_orders       WorkOrder[]
+
+  @@map("noc_technicians")
+}
+
+model WorkOrderChecklistTemplate {
+  id          String        @id @default(uuid())
+  work_type   WorkOrderType
+  item_name   String        @db.VarChar(300)
+  is_required Boolean       @default(true)
+  created_at  DateTime      @default(now())
+  updated_at  DateTime      @updatedAt
+
+  @@map("work_order_checklist_templates")
+}
+
+model WorkOrderChecklist {
+  id            String    @id @default(uuid())
+  work_order_id String
+  work_order    WorkOrder @relation(fields: [work_order_id], references: [id])
+  item_name     String    @db.VarChar(300)
+  is_checked    Boolean   @default(false)
+  is_required   Boolean   @default(true)
+  notes         String?   @db.Text
+  updated_at    DateTime  @updatedAt
+
+  @@map("work_order_checklists")
+}
+
+enum BastStatus {
+  DRAFT
+  PENDING_REVIEW
+  REVISION
+  APPROVED
+  SIGNED
+  COMPLETED
+}
+
+model Bast {
+  id                   String      @id @default(uuid())
+  bast_number          String      @unique
+  work_order_id        String
+  work_order           WorkOrder   @relation(fields: [work_order_id], references: [id])
+  customer_id          String
+  customer             Customer    @relation(fields: [customer_id], references: [id])
+  status               BastStatus  @default(DRAFT)
+  
+  installation_date    DateTime?   @db.Date
+  service_start_date   DateTime?   @db.Date
+  
+  package_id           String?
+  package              ServicePackage? @relation(fields: [package_id], references: [id])
+  
+  device_brand         String?     @db.VarChar(100)
+  device_model         String?     @db.VarChar(100)
+  device_serial        String?     @db.VarChar(100)
+  ip_address           String?     @db.VarChar(50)
+  
+  test_result_notes    String?     @db.Text
+  speed_test_down      Decimal?    @db.Decimal(10, 2)
+  speed_test_up        Decimal?    @db.Decimal(10, 2)
+  
+  customer_signature_at DateTime?
+  customer_signature_id String?      @unique
+  customer_signature    Document?    @relation("BastCustomerSignature", fields: [customer_signature_id], references: [id])
+  
+  company_signature_by_id String?
+  company_signature_by    User?    @relation("BastCompanySignatureBy", fields: [company_signature_by_id], references: [id])
+  company_signature_at    DateTime?
+  company_signature_id    String?      @unique
+  company_signature       Document?    @relation("BastCompanySignature", fields: [company_signature_id], references: [id])
+  
+  approved_by_id       String?
+  approved_by          User?       @relation("BastApprovedBy", fields: [approved_by_id], references: [id])
+  approved_at          DateTime?
+  
+  document_id          String?     @unique
+  document             Document?   @relation(fields: [document_id], references: [id])
+  
+  created_by_id        String
+  created_by           User        @relation("BastCreatedBy", fields: [created_by_id], references: [id])
+  
+  created_at           DateTime    @default(now())
+  updated_at           DateTime    @updatedAt
+
+  @@map("basts")
+}
+
+// ─────────────────────────────────────────────
+// T-065: SLA Rules (configurable per priority)
+// ─────────────────────────────────────────────
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model SlaRule {
+  id                      String         @id @default(uuid())
+  priority                TicketPriority @unique
+  // Minutes to first response
+  response_time_minutes   Int
+  // Minutes to resolution
+  resolution_time_minutes Int
+  description             String?        @db.VarChar(300)
+  is_active               Boolean        @default(true)
+  created_at              DateTime       @default(now())
+  updated_at              DateTime       @updatedAt
+
+  tickets                 Ticket[]
+
+  @@map("sla_rules")
+}
+
+// ─────────────────────────────────────────────
+// T-061: Helpdesk Ticket
+// ─────────────────────────────────────────────
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  ESCALATED
+  PENDING_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum TicketCategory {
+  BILLING
+  TECHNICAL
+  COMPLAINT
+  GENERAL
+  SERVICE_REQUEST
+}
+
+model Ticket {
+  id                  String          @id @default(uuid())
+  ticket_number       String          @unique
+  customer_id         String
+  customer            Customer        @relation(fields: [customer_id], references: [id])
+
+  subject             String          @db.VarChar(300)
+  description         String          @db.Text
+  category            TicketCategory  @default(GENERAL)
+  priority            TicketPriority  @default(MEDIUM)
+  status              TicketStatus    @default(OPEN)
+
+  // SLA
+  sla_rule_id         String?
+  sla_rule            SlaRule?        @relation(fields: [sla_rule_id], references: [id])
+  // Timestamps for SLA timers (auto-set on creation)
+  response_due_at     DateTime?
+  resolution_due_at   DateTime?
+  responded_at        DateTime?
+  // SLA breach tracking
+  response_breached   Boolean         @default(false)
+  resolution_breached Boolean         @default(false)
+  // Alert thresholds triggered (stored as JSON array e.g. [50, 80])
+  alerts_sent         Json            @default("[]")
+
+  // Assignment
+  assigned_to_id      String?
+  assigned_to         User?           @relation("TicketAssignedTo", fields: [assigned_to_id], references: [id])
+
+  // Escalation (T-067)
+  escalated_to_id     String?
+  escalated_to        User?           @relation("TicketEscalatedTo", fields: [escalated_to_id], references: [id])
+  escalated_at        DateTime?
+  escalation_reason   String?         @db.Text
+
+  resolved_at         DateTime?
+  closed_at           DateTime?
+  resolution_notes    String?         @db.Text
+
+  created_by_id       String
+  created_by          User            @relation("TicketCreatedBy", fields: [created_by_id], references: [id])
+
+  created_at          DateTime        @default(now())
+  updated_at          DateTime        @updatedAt
+
+  comments            TicketComment[]
+
+  @@map("tickets")
+}
+
+model TicketComment {
+  id          String   @id @default(uuid())
+  ticket_id   String
+  ticket      Ticket   @relation(fields: [ticket_id], references: [id])
+  author_id   String
+  content     String   @db.Text
+  is_internal Boolean  @default(false)
+  created_at  DateTime @default(now())
+
+  @@map("ticket_comments")
+}
+
+// ─────────────────────────────────────────────
+// T-068: Notification
+// ─────────────────────────────────────────────
+
+enum NotificationType {
+  IN_APP
+  EMAIL
+  WHATSAPP
+  SYSTEM
+}
+
+enum NotificationStatus {
+  UNREAD
+  READ
+  ARCHIVED
+}
+
+model Notification {
+  id         String             @id @default(uuid())
+  user_id    String
+  user       User               @relation(fields: [user_id], references: [id])
+  type       NotificationType   @default(IN_APP)
+  // Semantic label for preference checks e.g. "TICKET_CREATED", "SLA_ALERT"
+  event_type String             @db.VarChar(100)
+  title      String             @db.VarChar(300)
+  message    String             @db.Text
+  // Arbitrary JSON payload (entity_id, entity_type, url, etc.)
+  payload    Json?
+  status     NotificationStatus @default(UNREAD)
+  // Backward-compat alias kept for existing code
+  is_read    Boolean            @default(false)
+  created_at DateTime           @default(now())
+  read_at    DateTime?
+
+  @@map("notifications")
+}
+
+// ─────────────────────────────────────────────
+// T-072: User Notification Preferences
+// ─────────────────────────────────────────────
+
+model UserNotificationPreference {
+  id         String           @id @default(uuid())
+  user_id    String
+  user       User             @relation(fields: [user_id], references: [id])
+  event_type String           @db.VarChar(100)
+  channel    NotificationType
+  is_enabled Boolean          @default(true)
+  created_at DateTime         @default(now())
+  updated_at DateTime         @updatedAt
+
+  @@unique([user_id, event_type, channel])
+  @@map("user_notification_preferences")
+}
+
+// ─────────────────────────────────────────────
+// T-085: Inventory & Stock Management
+// ─────────────────────────────────────────────
+
+enum InventoryCategory {
+  ONT
+  ROUTER
+  CABLE
+  ACCESSORIES
+  OTHER
+}
+
+enum InventoryStatus {
+  AVAILABLE
+  IN_USE
+  FAULTY
+  RETIRED
+}
+
+model InventoryItem {
+  id                 String            @id @default(uuid())
+  sku                String            @unique
+  name               String            @db.VarChar(200)
+  category           InventoryCategory @default(OTHER)
+  brand              String?           @db.VarChar(100)
+  model              String?           @db.VarChar(100)
+  serial_number      String?           @unique @db.VarChar(100)
+  quantity           Int               @default(0)
+  unit               String            @default("pcs") @db.VarChar(20)
+  min_stock          Int               @default(0)
+  warehouse_location String?           @db.VarChar(100)
+  status             InventoryStatus   @default(AVAILABLE)
+  
+  created_at         DateTime          @default(now())
+  updated_at         DateTime          @updatedAt
+  deleted_at         DateTime?
+
+  stock_logs         StockLog[]
+  work_order_items   WorkOrderItem[]
+
+  @@map("inventory_items")
+}
+
+enum StockLogType {
+  IN
+  OUT
+  ADJUSTMENT
+  TRANSFER
+}
+
+model StockLog {
+  id                String       @id @default(uuid())
+  inventory_item_id String
+  inventory_item    InventoryItem @relation(fields: [inventory_item_id], references: [id])
+  type              StockLogType
+  quantity          Int
+  reference_id      String?      // E.g. WorkOrderId
+  reference_type    String?      // E.g. "WORK_ORDER"
+  notes             String?      @db.Text
+  
+  created_by_id     String
+  created_by        User         @relation("StockLogCreatedBy", fields: [created_by_id], references: [id])
+  
+  created_at        DateTime     @default(now())
+
+  @@map("stock_logs")
+}
+
+model WorkOrderItem {
+  id                String       @id @default(uuid())
+  work_order_id     String
+  work_order        WorkOrder    @relation(fields: [work_order_id], references: [id])
+  inventory_item_id String
+  inventory_item    InventoryItem @relation(fields: [inventory_item_id], references: [id])
+  quantity          Int          @default(1)
+  serial_number     String?      @db.VarChar(100) // Recorded at time of use
+  notes             String?      @db.Text
+  
+  created_at        DateTime     @default(now())
+
+  @@map("work_order_items")
+}

@@ -1,0 +1,5 @@
+customer_type,company_name,individual_name,email,phone,address,province,city,district,village,postal_code,status,source
+B2B,Global Tech Solusi,,info@globaltech.co.id,0215551234,Jl. Sudirman No. 10,DKI Jakarta,Jakarta Pusat,Tanah Abang,Kebon Melati,10230,ACTIVE,Exhibition
+B2C,,Budi Santoso,budi.s@gmail.com,08123456789,Jl. Mawar No. 5,Jawa Barat,Bandung,Cicendo,Pasir Kaliki,40171,PROSPECT,Referral
+B2B,Indo Media Utama,,contact@indomedia.id,0215556789,Jl. Gatot Subroto No. 20,DKI Jakarta,Jakarta Selatan,Kebayoran Baru,Senayan,12190,ACTIVE,Direct Sales
+B2C,,Siti Aminah,siti.a@yahoo.com,08198765432,Jl. Melati No. 12,Jawa Tengah,Semarang,Semarang Barat,Krobokan,50141,ACTIVE,Website

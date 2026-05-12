@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+dist
+**/dist
+.git
+.github
+.agents
+docker-compose.yml
+.env
+.env.example
+docs
+README.md
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+docker/nginx/certs
